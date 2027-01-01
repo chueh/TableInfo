@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101827"><title>桌位數據記錄 V1.14</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101827"><title>桌位數據記錄 V1.21</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{color-scheme:dark;--bg:#0b1019;--panel:#121b29;--panel2:#182436;--line:#2a394d;--line-soft:#223044;--txt:#edf1f7;--muted:#91a0b4;--gold:#d8b66b;--gold-soft:#f0d99f;--green:#20b879;--red:#e17b7b;--control:#0d1623}
 *{box-sizing:border-box}
@@ -103,19 +103,62 @@ main{width:100%;}
 .uploader-filter select{width:100%;min-width:145px;min-height:38px;padding:8px 28px 8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--input,#0d1726);color:var(--text);font:inherit;font-size:13px}
 @media(max-width:560px){.uploader-filter select{min-width:0;width:100%;font-size:12px}}
 
+
+/* V1.19：歷史紀錄與今日範本桌位標記 */
+.matrix td.today-template{background:#31543d!important;box-shadow:inset 0 0 0 2px #6fbd83}
+.matrix td.today-template button{color:#fff0b8}
+.history-day{margin:0 0 12px}
+.history-day h3{margin:0 0 8px;color:var(--gold-soft);font-size:15px}
+.history-item{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 11px;margin-top:7px;border:1px solid #2d3c50;border-radius:11px;background:#172437}
+.history-item strong{font-size:13px}
+.history-item .history-meta{font-size:12px;color:var(--muted);line-height:1.5}
+.history-item time{font-size:12px;color:var(--gold-soft);white-space:nowrap}
+.history-empty{padding:24px;text-align:center;color:var(--muted)}
+@media(max-width:560px){.tabs button{gap:3px;font-size:12px}.tabs button svg{width:18px;height:18px}.history-item{padding:9px}.history-item time{font-size:11px}}
+
+
+/* V1.23：切換賭場／樓層／左右時顯示即時讀取狀態 */
+.gridwrap{position:relative}
+.matrix-loading{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(7,14,24,.72);backdrop-filter:blur(2px);border-radius:12px;color:#f0d98d;font-size:14px;font-weight:600}
+.matrix-loading.show{display:flex}
+.loading-spinner{width:34px;height:34px;border:3px solid rgba(230,215,165,.22);border-top-color:#e6d7a5;border-right-color:#e6d7a5;border-radius:50%;animation:matrixSpin .75s linear infinite}
+@keyframes matrixSpin{to{transform:rotate(360deg)}}
+.matrix-loading.show~.matrix{opacity:.45}
+
+
+/* V1.24：本機快取狀態提示 */
+.cache-status{display:none;margin-top:8px;padding:7px 10px;border:1px solid #52634b;border-radius:9px;background:#1b3029;color:#c9dfb6;font-size:11px;line-height:1.4}
+.cache-status.show{display:block}
+.cache-status.offline{border-color:#806b42;background:#30291d;color:#f0d9a2}
+
+
+/* V1.25：背景同步完成提示 */
+.reload-toast{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:30;max-width:calc(100vw - 32px);padding:10px 16px;border:1px solid #567b5b;border-radius:12px;background:#1d382b;color:#d9f0d1;font-size:13px;font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+.reload-toast.show{opacity:1;transform:translate(-50%,0)}
+
 </style>
 </head><body class="auth-pending">
 <div id="authGate" class="login"><section><h2>桌位數據記錄｜會員登入</h2><div id="authLogin"><label>KXM 帳號</label><div style="display:flex;gap:0"><span style="padding:11px;background:#17243a;border:1px solid #344760;border-right:0;border-radius:9px 0 0 9px;color:var(--gold);font-weight:700">KXM-</span><input id="authAccount" maxlength="4" inputmode="numeric" autocomplete="username" placeholder="輸入後面數字" style="border-radius:0 9px 9px 0"></div><label class="check"><input id="rememberAccount" type="checkbox">記住帳號</label><label>6 位數密碼</label><input id="authPassword" type="password" maxlength="6" inputmode="numeric" autocomplete="current-password"><div class="actions"><button id="authLoginBtn" class="primary">登入</button><button id="showRegisterBtn">註冊帳號</button></div></div><div id="authRegister" style="display:none"><label>KXM 帳號（4 位數字）</label><div style="display:flex;gap:0"><span style="padding:11px;background:#17243a;border:1px solid #344760;border-right:0;border-radius:9px 0 0 9px;color:var(--gold);font-weight:700">KXM-</span><input id="regAccount" maxlength="4" inputmode="numeric" placeholder="輸入 4 位數字" style="border-radius:0 9px 9px 0"></div><label style="margin-top:10px">暱稱 ID</label><input id="regNickname" placeholder="2–24 個字元"><label style="margin-top:10px">6 位數密碼</label><input id="regPassword" type="password" maxlength="6" inputmode="numeric"><label style="margin-top:10px">確認密碼</label><input id="regPassword2" type="password" maxlength="6" inputmode="numeric"><div class="actions"><button id="registerBtn" class="primary">建立帳號</button><button id="showLoginBtn">返回登入</button></div></div><div id="authMessage" class="msg"></div><p class="foot">沿用既有牌局記帳系統 KXM 會員登入及 staff 人員綁定。</p></section></div>
 <header><h1>桌位數據記錄</h1><div class="who"><span id="currentStaffDisplay">未登入</span><button id="signOutBtn">登出</button></div></header>
-<main><div id="appStatus" class="panel" role="status" style="display:none;border-color:#8b5960;color:#ffb4b4;margin-bottom:12px"></div><nav class="tabs bottom" aria-label="主要分頁"><button class="active" data-page="dataPage"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg><span>數據資料</span></button><button data-page="inputPage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg><span>輸入數據</span></button></nav>
-<section id="dataPage" class="page active"><div class="panel"><div class="filter-row"><div class="field"><label for="casinoSelect">賭場</label><select id="casinoSelect"><option>新葡京</option><option>凱旋門</option></select></div><div class="field"><label for="floorSelect">樓層</label><select id="floorSelect"><option>一樓</option><option>二樓</option></select></div><div class="field"><label for="sideSelect">位置</label><select id="sideSelect"><option>左</option><option>右</option></select></div></div><div class="filter-actions"><div class="filter-left"><label class="check"><input id="fixedFilter" type="checkbox">固定篩選</label><div class="uploader-filter"><label for="templateUploaderSelect">範本上傳者</label><select id="templateUploaderSelect"><option value="">全部</option></select></div></div><button id="refreshBtn">重新整理</button></div><div class="foot data-help">先選賭場，再選樓層與左右；不同賭場的桌位範本與歷史資料完全分開。每個交叉格代表一張桌子。</div></div><div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><strong id="matrixTitle">一樓・左</strong><span class="muted matrix-meta">每格＝一張桌；顯示目前範本欄位</span></div><div class="gridwrap"><table class="matrix" id="matrix"></table></div><div id="expandedRecords" class="records"></div></div></section>
+<main><div id="appStatus" class="panel" role="status" style="display:none;border-color:#8b5960;color:#ffb4b4;margin-bottom:12px"></div><nav class="tabs bottom" aria-label="主要分頁"><button class="active" data-page="dataPage"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg><span>數據資料</span></button><button data-page="inputPage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg><span>輸入數據</span></button><button data-page="historyPage"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>歷史紀錄</span></button></nav>
+<section id="dataPage" class="page active"><div class="panel"><div class="filter-row"><div class="field"><label for="casinoSelect">賭場</label><select id="casinoSelect"><option>新葡京</option><option>凱旋門</option></select></div><div class="field"><label for="floorSelect">樓層</label><select id="floorSelect"><option>一樓</option><option>二樓</option></select></div><div class="field"><label for="sideSelect">位置</label><select id="sideSelect"><option>左</option><option>右</option></select></div></div><div class="filter-actions"><div class="filter-left"><label class="check"><input id="fixedFilter" type="checkbox">固定篩選</label><div class="uploader-filter"><label for="templateUploaderSelect">範本上傳者</label><select id="templateUploaderSelect"><option value="">全部</option></select></div></div><button id="refreshBtn">重新整理</button></div><div class="foot data-help">先選賭場，再選樓層與左右；不同賭場的桌位範本與歷史資料完全分開。每個交叉格代表一張桌子。</div></div><div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><strong id="matrixTitle">一樓・左</strong><span class="muted matrix-meta">每格＝一張桌；顯示目前範本欄位</span></div><div class="gridwrap" id="matrixWrap"><table class="matrix" id="matrix"></table><div id="matrixLoading" class="matrix-loading" aria-live="polite" aria-hidden="true"><span class="loading-spinner"></span><span id="matrixLoadingText">正在讀取桌位資料…</span></div><div id="cacheStatus" class="cache-status" role="status" aria-live="polite"></div><div id="reloadToast" class="reload-toast" role="status" aria-live="polite"></div></div><div id="expandedRecords" class="records"></div></div></section>
+<section id="historyPage" class="page">
+  <div class="panel">
+    <div class="row" style="align-items:end;justify-content:space-between">
+      <div class="field"><label for="historyDateSelect">上傳日期</label><select id="historyDateSelect"><option value="">全部日期</option></select></div>
+      <button id="historyRefreshBtn" type="button">重新整理</button>
+    </div>
+    <div class="foot">每日以早上 06:00 為分界：當日 06:00 至翌日 06:00 的上傳紀錄，歸類在當日。</div>
+  </div>
+  <div id="historyContent"></div>
+</section>
 <section id="inputPage" class="page"><div class="panel"><h2 style="font-size:17px;margin:0 0 14px;color:var(--gold)">新增數據</h2><form id="entryForm"><div class="formgrid"><div class="field"><label for="inputCasino">賭場</label><select id="inputCasino"><option>新葡京</option><option>凱旋門</option></select></div><div class="field"><label for="inputFloor">樓層</label><select id="inputFloor"><option>一樓</option><option>二樓</option></select></div><div class="field"><label for="inputSide">位置</label><select id="inputSide"><option>左</option><option>右</option></select></div><label class="check" style="align-self:end;min-height:43px"><input id="fixedUploadOptions" type="checkbox" checked>固定上次選項</label><div class="field"><label for="deskLetter">排別</label><select id="deskLetter" required><option value="">先選 A～G</option><option value="A">A 排</option><option value="B">B 排</option><option value="C">C 排</option><option value="D">D 排</option><option value="E">E 排</option><option value="F">F 排</option><option value="G">G 排</option></select></div><div class="field"><label for="deskNumber">桌號</label><select id="deskNumber" required><option value="">請選桌號</option></select></div><input id="deskNo" type="hidden" value=""><div class="field"><label for="templateValue">範本</label><input id="templateValue" type="text" required placeholder="輸入範本內容"></div><div class="field"><label for="outValue">出</label><input id="outValue" type="text" placeholder="選填，可輸入文字或數字"></div><div class="field"><label for="gapValue">縫</label><input id="gapValue" type="text" placeholder="選填，可輸入文字或數字"></div></div><div class="actions" style="display:flex;gap:8px;margin-top:14px"><button class="primary" type="submit" id="submitBtn" style="flex:1">提交數據</button><button type="reset">清空</button></div><div class="foot">先選賭場、樓層、左右位置，再選 A～G 排及桌號；新葡京為 0～12，凱旋門為 0～14。勾選「固定上次選項」會記住並保留上次上傳的樓層、位置及桌位；提交後不會清空選擇，只清空範本、出、縫輸入內容。範本為必填；「出」與「縫」皆為選填。若該桌尚未有範本，這筆新資料會自動成為範本。</div></form></div></section>
 </main>
 <script>
 const SUPABASE_URL='https://asxdpxnvjbicutupuwmi.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_IsVkBwrPBf5Na2RZiZ-iQw_p_V_5cAf';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-let currentStaffId=null,currentRole='recorder',staffName='',isTableManager=false;let records=[];let expandedDesk=null;let templateUploaderQuery='';
+let currentStaffId=null,currentRole='recorder',staffName='',isTableManager=false;let records=[];let historyRecords=[];let expandedDesk=null;let templateUploaderQuery='';
 const $=id=>document.getElementById(id);const rpc=async(name,args={})=>{const {data,error}=await sb.rpc(name,args);if(error)throw error;return data};
 function normalizeKxm(v){let x=String(v||'').trim().toUpperCase();if(/^KXM\d{2,4}$/.test(x))x='KXM-'+x.slice(3);return x}function kxmEmail(v){const raw=String(v||'').trim().toUpperCase(),x=normalizeKxm(raw);if(raw==='KXM00'||x==='KXM-00')return 'kxm00@login.invalid';return x.toLowerCase()+'@login.invalid'}
 function authMsg(t,err=false){$('authMessage').textContent=t||'';$('authMessage').style.color=err?'#ff8585':'var(--muted)'}
@@ -153,7 +196,115 @@ async function startApp(){
   }
 }
 function keyFor(r){return `${r.casino_name}|${r.floor_name}|${r.side_name}|${String(r.desk_no||'').toUpperCase()}`}
-async function loadRecords(){const c=$('casinoSelect').value,f=$('floorSelect').value,s=$('sideSelect').value;$('matrixTitle').textContent=c+'・'+f+'・'+s;records=await rpc('table_data_get',{p_casino:c,p_floor:f,p_side:s});if(!Array.isArray(records))records=[];renderMatrix();renderExpanded()}
+let recordsLoadSequence=0;
+const TABLE_CACHE_PREFIX='tableDataRecordsCacheV124';
+function cacheKey(type,casino,floor='',side=''){return `${TABLE_CACHE_PREFIX}:${type}:${casino}:${floor}:${side}`}
+function readLocalCache(key){
+  try{const raw=localStorage.getItem(key);if(!raw)return null;const parsed=JSON.parse(raw);return Array.isArray(parsed)?parsed:null}catch(e){return null}
+}
+function writeLocalCache(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){return false}
+}
+function showCacheStatus(message,offline=false){
+  const el=$('cacheStatus');if(!el)return;
+  el.textContent=message||'';el.classList.toggle('show',!!message);el.classList.toggle('offline',!!offline);
+}
+function setMatrixLoading(on,message='正在讀取桌位資料…'){
+  const overlay=$('matrixLoading');
+  if(!overlay)return;
+  $('matrixLoadingText').textContent=message;
+  overlay.classList.toggle('show',!!on);
+  overlay.setAttribute('aria-hidden',on?'false':'true');
+}
+function recordsSignature(list){
+  return JSON.stringify((Array.isArray(list)?list:[]).slice().sort((a,b)=>String(a.id||'').localeCompare(String(b.id||''))));
+}
+let reloadToastTimer=null;
+function showReloadToast(message){
+  const el=$('reloadToast');if(!el)return;
+  el.textContent=message;el.classList.add('show');
+  clearTimeout(reloadToastTimer);
+  reloadToastTimer=setTimeout(()=>el.classList.remove('show'),2400);
+}
+async function loadRecords(){
+  const requestId=++recordsLoadSequence;
+  const c=$('casinoSelect').value,f=$('floorSelect').value,s=$('sideSelect').value;
+  $('matrixTitle').textContent=c+'・'+f+'・'+s;
+  const showMatrixLoading=$('dataPage').classList.contains('active');
+  const cachedCurrent=readLocalCache(cacheKey('data',c,f,s));
+  const cachedHistory=readLocalCache(cacheKey('history',c));
+  const hasAnyCache=cachedCurrent!==null||cachedHistory!==null;
+
+  // 切換區域時先立即顯示快取；只有第一次沒有快取時才顯示讀取動畫。
+  if(cachedCurrent!==null)records=cachedCurrent;
+  if(cachedHistory!==null)historyRecords=cachedHistory;
+  if(hasAnyCache){
+    renderMatrix();renderExpanded();renderHistory();
+    showCacheStatus('目前顯示上次讀取的資料，正在背景檢查更新…',true);
+  }else{
+    showCacheStatus('首次讀取此區域資料…',true);
+    if(showMatrixLoading)setMatrixLoading(true,`正在讀取 ${c}・${f}・${s} 桌位資料…`);
+  }
+
+  let dataChanged=false,historyChanged=false,dataFetched=false,historyFetched=false;
+  try{
+    try{
+      const current=await rpc('table_data_get',{p_casino:c,p_floor:f,p_side:s});
+      if(requestId!==recordsLoadSequence)return;
+      const next=Array.isArray(current)?current:[];
+      dataChanged=cachedCurrent===null||recordsSignature(next)!==recordsSignature(cachedCurrent);
+      records=next;writeLocalCache(cacheKey('data',c,f,s),records);dataFetched=true;
+    }catch(e){/* 保留快取資料 */}
+    try{
+      const allHistory=await rpc('table_data_history_get',{p_casino:c});
+      if(requestId!==recordsLoadSequence)return;
+      const nextHistory=Array.isArray(allHistory)?allHistory:[];
+      historyChanged=cachedHistory===null||recordsSignature(nextHistory)!==recordsSignature(cachedHistory);
+      historyRecords=nextHistory;writeLocalCache(cacheKey('history',c),historyRecords);historyFetched=true;
+    }catch(e){/* 保留快取資料 */}
+    if(requestId!==recordsLoadSequence)return;
+
+    if(dataChanged){renderMatrix();renderExpanded();}
+    if(historyChanged)renderHistory();
+
+    if(dataFetched&&historyFetched){
+      showCacheStatus('資料已與伺服器同步。',false);
+      if(hasAnyCache&&(dataChanged||historyChanged))showReloadToast('資料已更新，重新載入完畢');
+    }else if(dataFetched||historyFetched){
+      showCacheStatus('部分資料已同步，其餘內容保留上次快取。',true);
+      if(hasAnyCache&&(dataChanged||historyChanged))showReloadToast('部分資料已更新');
+    }else if(hasAnyCache){
+      showCacheStatus('網路暫時無法連線，繼續顯示上次成功讀取的資料。',true);
+    }else{
+      showCacheStatus('目前無法連線，且此區域尚無快取資料。請檢查網路後重新整理。',true);
+    }
+  }finally{
+    if(requestId===recordsLoadSequence&&showMatrixLoading&&!hasAnyCache)setMatrixLoading(false);
+  }
+}
+function businessDateKey(value){
+  const d=new Date(value);
+  if(Number.isNaN(d.getTime()))return '';
+  d.setHours(d.getHours()-6);
+  const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function businessDateLabel(key){const p=key.split('-');return `${p[1]}/${p[2]}`}
+function businessTimeLabel(value){const d=new Date(value);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+function renderHistory(){
+  const select=$('historyDateSelect');
+  const previous=select.value;
+  const keys=[...new Set(historyRecords.map(r=>businessDateKey(r.created_at)).filter(Boolean))].sort((a,b)=>b.localeCompare(a));
+  select.innerHTML='<option value="">全部日期</option>'+keys.map(k=>`<option value="${k}">${businessDateLabel(k)}</option>`).join('');
+  if(keys.includes(previous))select.value=previous;
+  const chosen=select.value;
+  const filtered=historyRecords.filter(r=>!chosen||businessDateKey(r.created_at)===chosen).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  if(!filtered.length){$('historyContent').innerHTML='<div class="panel history-empty">目前沒有上傳紀錄</div>';return}
+  const groups=new Map();
+  filtered.forEach(r=>{const k=businessDateKey(r.created_at);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)});
+  $('historyContent').innerHTML=[...groups.entries()].map(([k,items])=>`<div class="panel history-day"><h3>${businessDateLabel(k)}　${items.length} 筆上傳</h3>${items.map(r=>`<div class="history-item"><div><strong>${esc(r.recorder_name||'未知記錄者')}</strong>　<span class="muted">${esc(r.casino_name||$('casinoSelect').value)}・${esc(r.floor_name||$('floorSelect').value)}・${esc(r.side_name||$('sideSelect').value)}・${esc(r.desk_no||'')}</span><div class="history-meta">${r.is_template?'範本':'一般紀錄'}　範本：${esc(r.template_value??'')}　出：${esc(r.out_value)}　縫：${esc(r.gap_value)}</div></div><time>${businessTimeLabel(r.created_at)}</time></div>`).join('')}</div>`).join('');
+}
+
 function updateTemplateUploaderOptions(){
   const names=[...new Set(records.filter(r=>r.is_template).map(r=>String(r.recorder_name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
   const select=$('templateUploaderSelect');
@@ -176,7 +327,8 @@ function renderMatrix(){
       const desk=`${c}${n}`;
       const row=records.find(x=>String(x.desk_no||'').toUpperCase()===desk&&x.is_template&&(!templateUploaderQuery||String(x.recorder_name||'').toLocaleLowerCase().includes(templateUploaderQuery)));
       const value=row?.template_value??'';
-      h+=`<td><button data-desk="${desk}" aria-label="${desk} 桌，範本內容 ${esc(value)}" title="${desk} 桌｜範本：${esc(value)}">${esc(value)}</button></td>`;
+      const hasTodayUpload=records.some(x=>String(x.desk_no||'').toUpperCase()===desk&&businessDateKey(x.created_at)===businessDateKey(new Date()));
+      h+=`<td class="${hasTodayUpload?'today-template':''}"><button data-desk="${desk}" aria-label="${desk} 桌，範本內容 ${esc(value)}${hasTodayUpload?'，今日已有上傳紀錄':''}" title="${desk} 桌｜範本：${esc(value)}${hasTodayUpload?'｜今日已有上傳紀錄':''}">${esc(value)}</button></td>`;
     }
     h+='</tr>';
   }
@@ -254,11 +406,13 @@ $('entryForm').addEventListener('submit',async e=>{
     document.querySelector('[data-page="dataPage"]').click();await loadRecords();
   }catch(e){alert('提交失敗：'+e.message)}finally{b.disabled=false}
 });
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===b.dataset.page));if(b.dataset.page==='dataPage')loadRecords().catch(e=>alert('讀取失敗：'+e.message))});$('refreshBtn').onclick=async()=>{try{isTableManager=!!(await rpc('table_is_manager'));await loadRecords()}catch(e){alert(e.message)}};$('deskLetter').onchange=()=>refreshDeskOptions();$('deskNumber').onchange=()=>refreshDeskOptions();$('inputCasino').onchange=()=>{updateDeskNumberOptions(false);saveUploadOptions();$('casinoSelect').value=$('inputCasino').value;expandedDesk=null;loadRecords().catch(e=>alert(e.message));};$('inputFloor').onchange=()=>refreshDeskOptions();$('inputSide').onchange=()=>refreshDeskOptions();$('fixedUploadOptions').onchange=()=>saveUploadOptions();updateDeskNumberOptions(false);restoreUploadOptions();$('casinoSelect').onchange=()=>{expandedDesk=null;loadRecords().catch(e=>alert(e.message))};$('floorSelect').onchange=()=>{expandedDesk=null;loadRecords().catch(e=>alert(e.message))};$('sideSelect').onchange=()=>{expandedDesk=null;loadRecords().catch(e=>alert(e.message))};const DATA_FILTER_KEY='tableDataFixedFilterV111';
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===b.dataset.page));if(b.dataset.page==='dataPage'||b.dataset.page==='historyPage')loadRecords().catch(e=>alert('讀取失敗：'+e.message))});$('refreshBtn').onclick=async()=>{try{isTableManager=!!(await rpc('table_is_manager'));await loadRecords()}catch(e){alert(e.message)}};$('deskLetter').onchange=()=>refreshDeskOptions();$('deskNumber').onchange=()=>refreshDeskOptions();$('inputCasino').onchange=()=>{updateDeskNumberOptions(false);saveUploadOptions();$('casinoSelect').value=$('inputCasino').value;expandedDesk=null;loadRecords().catch(e=>alert(e.message));};$('inputFloor').onchange=()=>refreshDeskOptions();$('inputSide').onchange=()=>refreshDeskOptions();$('fixedUploadOptions').onchange=()=>saveUploadOptions();updateDeskNumberOptions(false);restoreUploadOptions();$('casinoSelect').onchange=()=>{expandedDesk=null;loadRecords().catch(e=>alert(e.message))};$('floorSelect').onchange=()=>{expandedDesk=null;loadRecords().catch(e=>alert(e.message))};$('sideSelect').onchange=()=>{expandedDesk=null;loadRecords().catch(e=>alert(e.message))};const DATA_FILTER_KEY='tableDataFixedFilterV111';
 function applyDataFilterLock(){const on=$('fixedFilter').checked;['casinoSelect','floorSelect','sideSelect'].forEach(id=>$(id).disabled=on);try{localStorage.setItem(DATA_FILTER_KEY,JSON.stringify({on,c:$('casinoSelect').value,f:$('floorSelect').value,s:$('sideSelect').value}))}catch(e){}}
 function restoreDataFilterLock(){try{const x=JSON.parse(localStorage.getItem(DATA_FILTER_KEY)||'null');if(!x)return;if(['新葡京','凱旋門'].includes(x.c))$('casinoSelect').value=x.c;if(['一樓','二樓'].includes(x.f))$('floorSelect').value=x.f;if(['左','右'].includes(x.s))$('sideSelect').value=x.s;$('fixedFilter').checked=!!x.on}catch(e){}applyDataFilterLock()}
 $('fixedFilter').onchange=applyDataFilterLock;['casinoSelect','floorSelect','sideSelect'].forEach(id=>$(id).addEventListener('change',()=>{if(!$('fixedFilter').checked)applyDataFilterLock()}));restoreDataFilterLock();
 $('templateUploaderSelect').addEventListener('change',()=>renderMatrix());
+$('historyDateSelect').addEventListener('change',renderHistory);
+$('historyRefreshBtn').onclick=()=>loadRecords().catch(e=>alert('讀取失敗：'+e.message));
 $('authAccount').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);$('regAccount').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);$('authLoginBtn').onclick=authLogin;$('registerBtn').onclick=authRegister;$('showRegisterBtn').onclick=()=>{$('authLogin').style.display='none';$('authRegister').style.display='';authMsg('')};$('showLoginBtn').onclick=()=>{$('authRegister').style.display='none';$('authLogin').style.display='';authMsg('')};$('signOutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};try{const saved=localStorage.getItem('baccaratRememberKxm');if(saved){$('authAccount').value=saved;$('rememberAccount').checked=true}}catch(e){}
 sb.auth.getSession().then(({data,error})=>{if(error)throw error;if(data?.session)return startApp();document.body.classList.remove('auth-pending');$('authGate').style.display='flex'}).catch(e=>{document.body.classList.remove('auth-pending');$('authGate').style.display='flex';authMsg('請重新登入：'+e.message,true)});
 </script></body></html>
